@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>予約・キャンセル分析レポート | 伊万里グランドホテル</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  background: #f0f0f0;
+  color: #111;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.print-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  background: #111;
+  color: #fff;
+  border: none;
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.page {
+  max-width: 1060px;
+  margin: 28px auto 48px;
+  background: #fff;
+  padding: 40px 48px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.1);
+}
+
+/* ヘッダー */
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 28px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #111;
+}
+.report-title-line {
+  font-size: 10px;
+  color: #9ca3af;
+  margin-bottom: 4px;
+  letter-spacing: 0.05em;
+}
+.report-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sample-badge {
+  background: #fef3c7;
+  color: #d97706;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  letter-spacing: 0.05em;
+}
+.report-meta {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 6px;
+}
+.report-logo {
+  text-align: right;
+}
+.report-logo-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+  letter-spacing: 0.05em;
+}
+.report-logo-sub {
+  font-size: 10px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+/* KPIカード */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 32px;
+}
+.kpi-card {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 16px 18px;
+}
+.kpi-label {
+  font-size: 10px;
+  color: #9ca3af;
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+.kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #111;
+  line-height: 1;
+}
+.kpi-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6b7280;
+  margin-left: 2px;
+}
+.kpi-diff {
+  font-size: 11px;
+  margin-top: 6px;
+}
+.diff-up { color: #374151; }
+.diff-down { color: #374151; }
+.diff-neutral { color: #9ca3af; }
+
+/* セクション */
+.section { margin-bottom: 36px; }
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111;
+  border-left: 4px solid #111;
+  padding-left: 10px;
+  margin-bottom: 18px;
+}
+
+/* チャートボックス */
+.chart-box {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 18px 20px;
+}
+.chart-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+.chart-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #374151;
+  margin-bottom: 4px;
+}
+.chart-note {
+  font-size: 10px;
+  color: #9ca3af;
+  margin-bottom: 12px;
+}
+
+/* インサイト */
+.insight {
+  margin-top: 14px;
+  background: #f9fafb;
+  border-left: 3px solid #374151;
+  padding: 9px 12px;
+  font-size: 11px;
+  color: #374151;
+  border-radius: 0 4px 4px 0;
+  line-height: 1.6;
+}
+.insight-red {
+  background: #f9fafb;
+  border-left-color: #374151;
+  color: #374151;
+}
+
+/* 横棒グラフ */
+.hbar { margin-bottom: 9px; }
+.hbar-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #374151;
+  margin-bottom: 4px;
+}
+.hbar-pct { color: #9ca3af; font-size: 10px; }
+.hbar-track {
+  background: #e5e7eb;
+  border-radius: 3px;
+  height: 10px;
+  overflow: hidden;
+}
+.hbar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+
+/* テーブル */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.data-table th {
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+  padding: 7px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f3f4f6;
+  color: #374151;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.num { text-align: right; }
+.rate-high { color: #111; font-weight: 700; }
+.rate-mid  { color: #374151; font-weight: 700; }
+.rate-low  { color: #6b7280; font-weight: 700; }
+
+/* フッター */
+.report-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.footer-notes { list-style: none; }
+.footer-notes li {
+  font-size: 10px;
+  color: #9ca3af;
+  padding-left: 12px;
+  position: relative;
+  margin-bottom: 3px;
+  line-height: 1.5;
+}
+.footer-notes li::before { content: '※'; position: absolute; left: 0; }
+.footer-brand {
+  text-align: right;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #9ca3af;
+}
+.footer-brand strong { font-size: 13px; color: #374151; display: block; margin-bottom: 2px; }
+
+/* 印刷 */
+@media print {
+  .print-btn { display: none; }
+  body { background: #fff; }
+  .page { margin: 0; box-shadow: none; max-width: 100%; padding: 24px 32px; }
+  @page { margin: 8mm 10mm; size: A4 landscape; }
+  .section { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<button class="print-btn" onclick="window.print()">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+    <rect x="6" y="14" width="12" height="8"/>
+  </svg>
+  印刷・PDF保存
+</button>
+
+<div class="page">
+
+  <!-- ヘッダー -->
+  <div class="report-header">
+    <div>
+      <div class="report-title-line">CONFIDENTIAL　｜　Bell AI Call — 分析レポート</div>
+      <div class="report-title">
+        予約・キャンセル分析レポート
+        <span class="sample-badge">SAMPLE</span>
+      </div>
+      <div class="report-meta">対象期間：2025年10月 〜 2026年3月（6ヶ月）　｜　伊万里グランドホテル様</div>
+    </div>
+    <div class="report-logo">
+      <div class="report-logo-name">Bell</div>
+      <div class="report-logo-sub">©2026 Blues LLC</div>
+    </div>
+  </div>
+
+  <!-- KPIカード -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">月間キャンセル件数<br>（2026年3月）</div>
+      <div class="kpi-value">127<span class="kpi-unit">件</span></div>
+      <div class="kpi-diff diff-up">▲ 前月比 +20件</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">キャンセル率<br>（2026年3月）</div>
+      <div class="kpi-value">12.4<span class="kpi-unit">%</span></div>
+      <div class="kpi-diff diff-up">▲ 前月比 +1.8pt</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">新規予約件数<br>（2026年3月）</div>
+      <div class="kpi-value">234<span class="kpi-unit">件</span></div>
+      <div class="kpi-diff diff-down">▼ 前月比 −7件</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">機会損失推定額<br>（2026年3月）</div>
+      <div class="kpi-value">¥1.3<span class="kpi-unit">M</span></div>
+      <div class="kpi-diff diff-neutral">平均単価¥10,000想定</div>
+    </div>
+  </div>
+
+  <!-- セクション1: キャンセル分析 -->
+  <div class="section">
+    <div class="section-title">1. キャンセル分析</div>
+
+    <!-- 月別推移グラフ -->
+    <div class="chart-box">
+      <div class="chart-label">月別キャンセル件数推移</div>
+      <div class="chart-note">※ 受電ログ・PMSキャンセル記録をもとに集計（サンプルデータ）</div>
+      <svg viewBox="0 0 960 195" width="100%" style="display:block">
+        <!-- グリッド線 -->
+        <line x1="45" y1="10"  x2="930" y2="10"  stroke="#e5e7eb" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="45" y1="60"  x2="930" y2="60"  stroke="#e5e7eb" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="45" y1="110" x2="930" y2="110" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="45" y1="160" x2="930" y2="160" stroke="#e5e7eb" stroke-width="1"/>
+        <!-- Y軸ラベル -->
+        <text x="40" y="13"  text-anchor="end" font-size="10" fill="#9ca3af">150</text>
+        <text x="40" y="63"  text-anchor="end" font-size="10" fill="#9ca3af">100</text>
+        <text x="40" y="113" text-anchor="end" font-size="10" fill="#9ca3af">50</text>
+        <text x="40" y="163" text-anchor="end" font-size="10" fill="#9ca3af">0</text>
+        <!-- バー（10月 98件: h=98, y=62） -->
+        <rect x="72"  y="62" width="85" height="98"  fill="#9ca3af" rx="3"/>
+        <text x="114" y="54"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">98</text>
+        <text x="114" y="180" text-anchor="middle" font-size="11" fill="#374151">10月</text>
+        <!-- バー（11月 112件: h=112, y=48） -->
+        <rect x="217" y="48" width="85" height="112" fill="#9ca3af" rx="3"/>
+        <text x="259" y="40"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">112</text>
+        <text x="259" y="180" text-anchor="middle" font-size="11" fill="#374151">11月</text>
+        <!-- バー（12月 134件: h=134, y=26） -->
+        <rect x="362" y="26" width="85" height="134" fill="#374151" rx="3"/>
+        <text x="404" y="18"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">134</text>
+        <text x="404" y="180" text-anchor="middle" font-size="11" fill="#374151">12月</text>
+        <!-- バー（1月 89件: h=89, y=71） -->
+        <rect x="507" y="71" width="85" height="89"  fill="#9ca3af" rx="3"/>
+        <text x="549" y="63"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">89</text>
+        <text x="549" y="180" text-anchor="middle" font-size="11" fill="#374151">1月</text>
+        <!-- バー（2月 107件: h=107, y=53） -->
+        <rect x="652" y="53" width="85" height="107" fill="#9ca3af" rx="3"/>
+        <text x="694" y="45"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">107</text>
+        <text x="694" y="180" text-anchor="middle" font-size="11" fill="#374151">2月</text>
+        <!-- バー（3月 127件: h=127, y=33） -->
+        <rect x="797" y="33" width="85" height="127" fill="#374151" rx="3"/>
+        <text x="839" y="25"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">127</text>
+        <text x="839" y="180" text-anchor="middle" font-size="11" fill="#374151">3月</text>
+      </svg>
+      <div class="insight insight-red">12月・3月にキャンセルが増加する傾向。繁忙期前（11月・2月）にBell AIによるリマインド架電や事前決済特典の訴求を組み合わせることで、キャンセル防止が期待できます。</div>
+    </div>
+
+    <div class="chart-row">
+      <!-- キャンセル理由 -->
+      <div class="chart-box">
+        <div class="chart-label">キャンセル理由の内訳（3月：127件）</div>
+        <div class="chart-note">※ PMSキャンセル区分 / Bell受電時の申告内容をもとに分類</div>
+
+        <div class="hbar">
+          <div class="hbar-top"><span>日程変更</span><span>38件 <span class="hbar-pct">30%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:100%;background:#374151"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>予定自体がなくなった</span><span>29件 <span class="hbar-pct">23%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:76%;background:#9ca3af"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>連絡なし（ノーショー）</span><span>26件 <span class="hbar-pct">20%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:68%;background:#374151"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>体調不良</span><span>18件 <span class="hbar-pct">14%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:47%;background:#9ca3af"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>他施設へ変更</span><span>16件 <span class="hbar-pct">13%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:42%;background:#d1d5db"></div></div>
+        </div>
+
+        <div class="insight insight-red">「連絡なしキャンセル」(20%)は追跡不能なキャンセル。Bell AIによる前日リマインドコールで一定数の防止が可能です。また「日程変更」(30%)は再予約につなげるチャンスでもあります。</div>
+      </div>
+
+      <!-- キャンセルタイミング -->
+      <div class="chart-box">
+        <div class="chart-label">キャンセル発生タイミング（宿泊予定日からの逆算）</div>
+        <div class="chart-note">※ PMSキャンセル日 - チェックイン予定日で算出</div>
+
+        <div class="hbar">
+          <div class="hbar-top"><span>当日〜前日</span><span>31件 <span class="hbar-pct">24%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:69%;background:#374151"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>2〜7日前</span><span>45件 <span class="hbar-pct">35%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:100%;background:#374151"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>8〜14日前</span><span>29件 <span class="hbar-pct">23%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:64%;background:#9ca3af"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>15日以上前</span><span>22件 <span class="hbar-pct">17%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:49%;background:#d1d5db"></div></div>
+        </div>
+
+        <div class="insight insight-red">キャンセルの約59%が7日前以内に集中。この層に対して、Bell AIによる自動リマインド電話（3日前・前日）を実施することでキャンセル抑止が期待できます。</div>
+      </div>
+    </div>
+
+    <!-- 属性別テーブル -->
+    <div class="chart-row">
+      <div class="chart-box">
+        <div class="chart-label">予約チャネル別キャンセル率（3月）</div>
+        <div class="chart-note">※ PMSの予約経路区分と連携することで取得可能</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>予約チャネル</th>
+              <th class="num">予約数</th>
+              <th class="num">キャンセル</th>
+              <th class="num">キャンセル率</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>楽天トラベル</td><td class="num">89件</td><td class="num">14件</td><td class="num rate-high">15.2%</td></tr>
+            <tr><td>じゃらん</td><td class="num">67件</td><td class="num">9件</td><td class="num rate-high">13.8%</td></tr>
+            <tr><td>直接電話予約</td><td class="num">42件</td><td class="num">4件</td><td class="num rate-low">8.4%</td></tr>
+            <tr><td>公式サイト</td><td class="num">28件</td><td class="num">3件</td><td class="num rate-low">9.1%</td></tr>
+            <tr><td>その他OTA</td><td class="num">8件</td><td class="num">2件</td><td class="num rate-high">18.6%</td></tr>
+          </tbody>
+        </table>
+        <div class="insight">電話・公式サイト経由の予約はキャンセル率が低い傾向。Bell AIで電話予約を強化することがキャンセル率改善にも寄与します。</div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-label">ゲスト属性別キャンセル率（3月）</div>
+        <div class="chart-note">※ PMSの宿泊履歴（過去利用回数）と連携することで取得可能</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ゲスト種別</th>
+              <th class="num">予約数</th>
+              <th class="num">キャンセル</th>
+              <th class="num">キャンセル率</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>新規ゲスト（初回）</td><td class="num">148件</td><td class="num">24件</td><td class="num rate-high">16.3%</td></tr>
+            <tr><td>リピーター（2〜4回）</td><td class="num">72件</td><td class="num">5件</td><td class="num rate-mid">6.8%</td></tr>
+            <tr><td>VIPゲスト（5回以上）</td><td class="num">14件</td><td class="num">0件</td><td class="num rate-low">2.1%</td></tr>
+          </tbody>
+        </table>
+        <div class="insight">新規ゲストのキャンセル率がVIPゲストの約8倍。初回利用後の自動フォローアップ電話でリピーター化を促進することが、長期的なキャンセル率低下につながります。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- セクション2: 新規予約分析 -->
+  <div class="section">
+    <div class="section-title">2. 新規予約分析</div>
+
+    <!-- 月別推移グラフ -->
+    <div class="chart-box">
+      <div class="chart-label">月別新規予約件数推移</div>
+      <div class="chart-note">※ PMSの予約登録データをもとに集計（サンプルデータ）</div>
+      <svg viewBox="0 0 960 195" width="100%" style="display:block">
+        <!-- グリッド線 -->
+        <line x1="45" y1="10"  x2="930" y2="10"  stroke="#e5e7eb" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="45" y1="60"  x2="930" y2="60"  stroke="#e5e7eb" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="45" y1="110" x2="930" y2="110" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="4,2"/>
+        <line x1="45" y1="160" x2="930" y2="160" stroke="#e5e7eb" stroke-width="1"/>
+        <!-- Y軸ラベル (最大300件、高さ150px → 1件=0.5px) -->
+        <text x="40" y="13"  text-anchor="end" font-size="10" fill="#9ca3af">300</text>
+        <text x="40" y="63"  text-anchor="end" font-size="10" fill="#9ca3af">200</text>
+        <text x="40" y="113" text-anchor="end" font-size="10" fill="#9ca3af">100</text>
+        <text x="40" y="163" text-anchor="end" font-size="10" fill="#9ca3af">0</text>
+        <!-- 10月 198件: h=99, y=61 -->
+        <rect x="72"  y="61" width="85" height="99"  fill="#9ca3af" rx="3"/>
+        <text x="114" y="53"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">198</text>
+        <text x="114" y="180" text-anchor="middle" font-size="11" fill="#374151">10月</text>
+        <!-- 11月 221件: h=111, y=49 -->
+        <rect x="217" y="49" width="85" height="111" fill="#9ca3af" rx="3"/>
+        <text x="259" y="41"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">221</text>
+        <text x="259" y="180" text-anchor="middle" font-size="11" fill="#374151">11月</text>
+        <!-- 12月 267件: h=134, y=26（267/300*150=133.5→134） -->
+        <rect x="362" y="27" width="85" height="133" fill="#374151" rx="3"/>
+        <text x="404" y="19"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">267</text>
+        <text x="404" y="180" text-anchor="middle" font-size="11" fill="#374151">12月</text>
+        <!-- 1月 189件: h=95, y=65（189/300*150=94.5→95） -->
+        <rect x="507" y="65" width="85" height="95"  fill="#9ca3af" rx="3"/>
+        <text x="549" y="57"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">189</text>
+        <text x="549" y="180" text-anchor="middle" font-size="11" fill="#374151">1月</text>
+        <!-- 2月 204件: h=102, y=58 -->
+        <rect x="652" y="58" width="85" height="102" fill="#9ca3af" rx="3"/>
+        <text x="694" y="50"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">204</text>
+        <text x="694" y="180" text-anchor="middle" font-size="11" fill="#374151">2月</text>
+        <!-- 3月 234件: h=117, y=43 -->
+        <rect x="797" y="43" width="85" height="117" fill="#374151" rx="3"/>
+        <text x="839" y="35"  text-anchor="middle" font-size="11" fill="#374151" font-weight="600">234</text>
+        <text x="839" y="180" text-anchor="middle" font-size="11" fill="#374151">3月</text>
+      </svg>
+      <div class="insight">12月・3月が新規予約のピーク。Bell AI Callによる24時間・365日の自動受付で、営業時間外の予約取りこぼしを防止し、繁忙期の機会損失を最小化できます。</div>
+    </div>
+
+    <div class="chart-row">
+      <!-- チャネル別構成 -->
+      <div class="chart-box">
+        <div class="chart-label">予約チャネル別構成（3月：234件）</div>
+        <div class="chart-note">※ PMSの予約経路区分と連携することで取得可能</div>
+
+        <div class="hbar">
+          <div class="hbar-top"><span>楽天トラベル</span><span>89件 <span class="hbar-pct">38%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:100%;background:#374151"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>じゃらん</span><span>67件 <span class="hbar-pct">29%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:75%;background:#6b7280"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>直接電話予約</span><span>42件 <span class="hbar-pct">18%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:47%;background:#9ca3af"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>公式サイト</span><span>28件 <span class="hbar-pct">12%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:31%;background:#d1d5db"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>その他OTA</span><span>8件 <span class="hbar-pct">3%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:9%;background:#e5e7eb"></div></div>
+        </div>
+
+        <div class="insight">OTA経由が全体の70%を占め、手数料コストが発生しています。Bell AIで電話予約をサポートし、直接予約比率を高めることでコスト改善にも貢献します。</div>
+      </div>
+
+      <!-- リードタイム -->
+      <div class="chart-box">
+        <div class="chart-label">予約から宿泊までのリードタイム（3月）</div>
+        <div class="chart-note">※ PMSの予約登録日 - チェックイン予定日で算出</div>
+
+        <div class="hbar">
+          <div class="hbar-top"><span>当日・翌日予約</span><span>45件 <span class="hbar-pct">19%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:51%;background:#e5e7eb"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>2〜7日前予約</span><span>78件 <span class="hbar-pct">33%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:88%;background:#9ca3af"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>8〜30日前予約</span><span>89件 <span class="hbar-pct">38%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:100%;background:#2563eb"></div></div>
+        </div>
+        <div class="hbar">
+          <div class="hbar-top"><span>31日以上前予約</span><span>22件 <span class="hbar-pct">9%</span></span></div>
+          <div class="hbar-track"><div class="hbar-fill" style="width:25%;background:#d1d5db"></div></div>
+        </div>
+
+        <div class="insight">予約の52%が7日以内のショートリード。夜間・休日に電話してもつながらず離脱するケースを、Bell AIの24時間受付で取り込むことができます。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- フッター -->
+  <div class="report-footer">
+    <ul class="footer-notes">
+      <li>本レポートに使用しているデータはすべてサンプルです。実際のデータはBell AI CallとPMSシステムの連携後に自動集計されます。</li>
+      <li>キャンセル理由・ゲスト属性・予約経路の分析には、連携するPMSが保持するデータ項目（予約経路区分・宿泊回数・キャンセル区分等）が必要です。</li>
+      <li>機会損失推定額は客室平均単価¥10,000（1泊1室）を基に算出しています。実際の単価・稼働率により変動します。</li>
+    </ul>
+    <div class="footer-brand">
+      <strong>Bell</strong>
+      ©2026 Blues LLC
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
